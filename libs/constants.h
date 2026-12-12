@@ -3,6 +3,15 @@
 
 namespace Constants{
 
+    enum class Sipher{
+        C128,
+        C192,
+        C256,
+        S128,
+        S192,
+        S256
+    };
+
     enum class BitOrder {
         Last_bit_start0,
         Last_bit_start1,
@@ -55,6 +64,8 @@ namespace Constants{
             {{ 0x10, 0xE5, 0x27, 0xFA, 0xDE, 0x68, 0x2D, 0x1D }},
             {{ 0xB0, 0x56, 0x88, 0xC2, 0xB3, 0xE6, 0xC1, 0xFD }}
         }};
+
+        constexpr inline std::array<std::size_t, 8> SBOX_order = {{0, 1, 2, 3, 1, 2, 3, 0}};
     };
 
     namespace Serpent{

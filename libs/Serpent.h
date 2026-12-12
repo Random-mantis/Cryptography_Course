@@ -5,12 +5,7 @@
 #include <concepts>
 
 namespace Serpent{
-    using Serpent128 = Base::SimmetricEncryption<SPNet<Serpent_Generator128, Serpent_Encryption>>;
-    using Serpent192 = Base::SimmetricEncryption<SPNet<Serpent_Generator192, Serpent_Encryption>>;
-    using Serpent256 = Base::SimmetricEncryption<SPNet<Serpent_Generator256, Serpent_Encryption>>;
-
-
-
+    
     struct Serpent_Generator_Base{
         constexpr static std::size_t round_key_len = 128;
         constexpr static std::size_t round_keys_count = 33;
@@ -38,14 +33,6 @@ namespace Serpent{
         std::array<std::uint8_t, output_len / 8> transform(std::array<std::uint8_t, input_len / 8>& block, std::array<std::uint8_t, round_key_len / 8>& round_key);
     };
 
-
-
-    
-    
-    
-    
-    
-    
     template <class T, class U>
     requires Keys_Generator<T> && encryption<U>
     class SPNet{
@@ -69,5 +56,9 @@ namespace Serpent{
             std::array<std::uint8_t, output_len / 8> encrypt(const std::array<std::uint8_t, input_len / 8>& block);
             std::array<std::uint8_t, input_len / 8> decrypt(const std::array<std::uint8_t, output_len / 8>& block);
 
-    }
+    };
+
+    using Serpent128 = Base::SimmetricEncryption<SPNet<Serpent_Generator128, Serpent_Encryption>>;
+    using Serpent192 = Base::SimmetricEncryption<SPNet<Serpent_Generator192, Serpent_Encryption>>;
+    using Serpent256 = Base::SimmetricEncryption<SPNet<Serpent_Generator256, Serpent_Encryption>>;
 }
