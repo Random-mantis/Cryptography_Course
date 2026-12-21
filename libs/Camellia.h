@@ -1,3 +1,4 @@
+#pragma once
 #include <base.h>
 #include <algorithm>
 #include <array>
@@ -56,10 +57,8 @@ namespace Camellia {
 
         inline std::uint8_t rotate_left8(std::uint8_t value, unsigned int shift) {
             shift %= 8;
-            if (shift == 0) {
-                return value;
-            }
-            return static_cast<std::uint8_t>((value << shift) | (value >> (8 - shift)));
+            if (shift == 0) return value;
+            return static_cast<std::uint8_t>(std::rotl(value, shift));
         }
 
         inline std::uint64_t fl(std::uint64_t input, std::uint64_t key) {
@@ -84,9 +83,7 @@ namespace Camellia {
     }
 
     inline std::uint8_t SBOX_value(std::size_t sbox, std::size_t index) {
-        if (index > 0xff) {
-            std::abort();
-        }
+        if (index > 0xff) std::abort();
         const auto value = static_cast<std::uint8_t>(index);
         switch (sbox) {
         case 0:
@@ -120,9 +117,7 @@ namespace Camellia {
         const std::array<std::uint8_t, Length>& lhs,
         const std::array<std::uint8_t, Length>& rhs) {
         std::array<std::uint8_t, Length> result{};
-        for (std::size_t i = 0; i < Length; ++i) {
-            result[i] = lhs[i] ^ rhs[i];
-        }
+        for (std::size_t i = 0; i < Length; ++i) result[i] = lhs[i] ^ rhs[i];
         return result;
     }
 
@@ -243,11 +238,9 @@ namespace Camellia {
             for (std::size_t round = 0; round < rounds_count; ++round) {
                 const auto f = round_function(
                     (round % 2 == 0) ? left : right, rounds_offset + round);
-                if (round % 2 == 0) {
-                    right ^= f;
-                } else {
-                    left ^= f;
-                }
+                if (round % 2 == 0) right ^= f;
+                else left ^= f;
+                
 
                 if ((round + 1) % 6 == 0 && round + 1 < rounds_count) {
                     left = apply_fl(left, fl_keys_offset + fl_layer * 2);
@@ -277,11 +270,9 @@ namespace Camellia {
             for (std::size_t round = rounds_count; round-- > 0;) {
                 const auto f = round_function(
                     (round % 2 == 0) ? left : right, rounds_offset + round);
-                if (round % 2 == 0) {
-                    right ^= f;
-                } else {
-                    left ^= f;
-                }
+                if (round % 2 == 0) right ^= f;
+                else left ^= f;
+                
 
                 if (round > 0 && round % 6 == 0) {
                     const auto fl_layer = round / 6 - 1;

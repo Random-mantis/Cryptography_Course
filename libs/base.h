@@ -1,3 +1,4 @@
+#pragma once
 #include <cstdint>
 #include <concepts>
 #include <concepts.h>
@@ -23,7 +24,7 @@
 namespace Base{
 
     using size_t = std::size_t;
-    size_t rule_index(size_t index, size_t bytes_len, Constants::BitOrder rule) {
+    inline size_t rule_index(size_t index, size_t bytes_len, Constants::BitOrder rule) {
         switch (rule) {
         case Constants::BitOrder::First_bit_start0: return bytes_len - index - 1;
         case Constants::BitOrder::First_bit_start1: return bytes_len - index;
@@ -33,13 +34,13 @@ namespace Base{
 
     }
 
-    Constants::BitOrder rule = Constants::BitOrder::First_bit_start1;
+    inline Constants::BitOrder rule = Constants::BitOrder::First_bit_start1;
 
-    bool get_bit(std::uint64_t bytes, const size_t index) {
+    inline bool get_bit(std::uint64_t bytes, const size_t index) {
         return (bytes >> index) & 1ULL;
     }
 
-    void set_bit(std::uint64_t& bytes, const bool bit, const size_t index) {
+    inline void set_bit(std::uint64_t& bytes, const bool bit, const size_t index) {
         const std::uint64_t mask = 1ULL << index;
         if (bit) bytes |= mask;
         else bytes &= ~mask;
@@ -87,7 +88,7 @@ template <size_t input_len, size_t output_len>
             Constants::PackingMode p_mode = Constants::PackingMode::ZEROS;
             std::array<std::uint8_t, T::input_len / 8> initialization{};
             std::vector<std::any> optional_pars{};
-            std::vector<std::uint8_t> random_deltas{}; // Только для CTR::RandomDelta.
+            std::vector<std::uint8_t> random_deltas{};
             T cipher;
 
 
@@ -469,21 +470,7 @@ template <size_t input_len, size_t output_len>
 
                 result.resize(blocks.size() * block_bytes);
 
-                if (blocks.size() <= workers){
-                    std::vector<std::thread> writers(blocks.size());
-                    for (size_t i = 0; i < blocks.size(); i++) writers[i] = std::thread(&SimmetricEncryption::result_writing, this, std::ref(cipher_result[i]), std::ref(result), i * block_bytes);
-                    for (size_t i = 0; i < blocks.size(); i++) writers[i].join();
-                }else{
-                    std::vector<std::thread> writers(workers);
-                    const size_t batches = blocks.size() / workers;
-                    for (size_t i = 0; i < batches; i++){
-                        for (size_t j = 0; j < workers; j++) writers[j] = std::thread(&SimmetricEncryption::result_writing, this, std::ref(cipher_result[i * workers + j]), std::ref(result), (i * workers + j) * block_bytes);
-                        for (size_t j = 0; j < workers; j++) writers[j].join();
-                    }
-                    const size_t done = batches * workers;
-                    for (size_t j = 0; j < blocks.size() - done; j++) writers[j] = std::thread(&SimmetricEncryption::result_writing, this, std::ref(cipher_result[done + j]), std::ref(result), (done + j) * block_bytes);
-                    for (size_t j = 0; j < blocks.size() - done; j++) writers[j].join();
-                }
+                for (size_t i = 0; i < blocks.size(); i++) result_writing(cipher_result[i], result, i * block_bytes);
                 if (!needs_packing()) result.resize(input.size());
             }
 
@@ -507,21 +494,7 @@ template <size_t input_len, size_t output_len>
                 const size_t workers = workers_count();
                 result.resize(plain_blocks.size() * block_bytes);
 
-                if (plain_blocks.size() <= workers){
-                    std::vector<std::thread> writers(plain_blocks.size());
-                    for (size_t i = 0; i < plain_blocks.size(); i++) writers[i] = std::thread(&SimmetricEncryption::result_writing, this, std::ref(plain_blocks[i]), std::ref(result), i * block_bytes);
-                    for (size_t i = 0; i < plain_blocks.size(); i++) writers[i].join();
-                }else{
-                    std::vector<std::thread> writers(workers);
-                    const size_t batches = plain_blocks.size() / workers;
-                    for (size_t i = 0; i < batches; i++){
-                        for (size_t j = 0; j < workers; j++) writers[j] = std::thread(&SimmetricEncryption::result_writing, this, std::ref(plain_blocks[i * workers + j]), std::ref(result), (i * workers + j) * block_bytes);
-                        for (size_t j = 0; j < workers; j++) writers[j].join();
-                    }
-                    const size_t done = batches * workers;
-                    for (size_t j = 0; j < plain_blocks.size() - done; j++) writers[j] = std::thread(&SimmetricEncryption::result_writing, this, std::ref(plain_blocks[done + j]), std::ref(result), (done + j) * block_bytes);
-                    for (size_t j = 0; j < plain_blocks.size() - done; j++) writers[j].join();
-                }
+                for (size_t i = 0; i < plain_blocks.size(); i++) result_writing(plain_blocks[i], result, i * block_bytes);
 
                 if (!needs_packing()) result.resize(input.size());
                 else Unpacking(result, p_mode);
